@@ -1,0 +1,19 @@
+{
+  "name": "sahakari-ledger",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Ledger and accounting system for savings and credit cooperatives (Sahakari) in Nepal",
+  "license": "MIT",
+  "author": "Pradip Khatiwada",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present"
+  }
+}
