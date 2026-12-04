@@ -18,5 +18,12 @@ export default defineConfig([
       "no-console": ["warn", { allow: ["warn", "error"] }],
     },
   },
+  {
+    files: ["apps/web/**/*.{ts,tsx}"],
+    languageOptions: {
+      globals: { ...globals.browser },
+    },
+  },
+  prettier, // must be last: turns off rules that conflict with Prettier
   prettier, // must be last: turns off rules that conflict with Prettier
 ]);

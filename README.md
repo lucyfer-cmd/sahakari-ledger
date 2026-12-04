@@ -40,19 +40,24 @@ cooperatives (SACCOS) in Nepal.
 ```bash
 npm install
 cp apps/api/.env.example apps/api/.env
-npm run dev -w apps/api
 ```
 
-The API runs at http://localhost:4000. Check http://localhost:4000/api/health.
+Run the API and the web app in two terminals:
+
+```bash
+npm run dev:api   # http://localhost:4000
+npm run dev:web   # http://localhost:5173
+```
 
 ## Scripts
 
-| Command                   | What it does               |
-| ------------------------- | -------------------------- |
-| `npm run dev -w apps/api` | Start API with auto-reload |
-| `npm test`                | Run all tests              |
-| `npm run lint`            | Lint the whole repo        |
-| `npm run build`           | Build all apps             |
+| Command           | What it does               |
+| ----------------- | -------------------------- |
+| `npm run dev:api` | Start API with auto-reload |
+| `npm run dev:web` | Start React dev server     |
+| `npm test`        | Run all tests              |
+| `npm run lint`    | Lint the whole repo        |
+| `npm run build`   | Build all apps             |
 
 ## Status
 
