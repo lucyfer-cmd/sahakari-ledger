@@ -17,11 +17,11 @@ cooperatives (SACCOS) in Nepal.
 
 ## Tech stack
 
-| Layer    | Technology                                           |
-| -------- | ---------------------------------------------------- |
-| Backend  | Node.js 22, TypeScript, Express, Prisma, PostgreSQL  |
+| Layer    | Technology                                            |
+| -------- | ----------------------------------------------------- |
+| Backend  | Node.js 22, TypeScript, Express, Prisma, PostgreSQL   |
 | Frontend | React, TypeScript, Vite, Tailwind CSS, TanStack Query |
-| Testing  | Vitest, Supertest, React Testing Library             |
+| Testing  | Vitest, Supertest, React Testing Library              |
 
 ## Repository structure
 
