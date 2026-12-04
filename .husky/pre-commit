@@ -1,1 +1,1 @@
-npm run test --if-present
+npx lint-staged
