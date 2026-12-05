@@ -59,6 +59,13 @@ npm run dev:web   # http://localhost:5173
 | `npm run lint`    | Lint the whole repo        |
 | `npm run build`   | Build all apps             |
 
+## Dates
+
+The API stores Gregorian (AD) dates and converts to Bikram Sambat (BS) for display.
+Conversion lives in `apps/api/src/utils/bs-date.ts` and supports BS 2000 to 2090
+(AD 1943-04-14 to 2034-04-13). The Nepali fiscal year runs from Shrawan 1 to the
+last day of Asar.
+
 ## Status
 
 Under active development.
