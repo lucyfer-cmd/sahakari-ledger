@@ -1,3 +1,4 @@
+import { toNepaliDigits } from "./nepali-numerals";
 import { dateConfigMap } from "nepali-date-converter";
 
 /**
@@ -197,10 +198,16 @@ export function formatBsDate(bs: BsDate): string {
   return `${pad(bs.year, 4)}-${pad(bs.month, 2)}-${pad(bs.day, 2)}`;
 }
 
-/** "1 Shrawan 2081". Nepali numerals and month names in the UI come in later commits. */
+/** "1 Shrawan 2081" */
 export function formatBsDateLong(bs: BsDate): string {
   assertValidBs(bs);
   return `${bs.day} ${BS_MONTHS_EN[bs.month - 1]} ${bs.year}`;
+}
+
+/** "१ श्रावण २०८१" */
+export function formatBsDateLongNe(bs: BsDate): string {
+  assertValidBs(bs);
+  return `${toNepaliDigits(bs.day)} ${BS_MONTHS_NE[bs.month - 1]} ${toNepaliDigits(bs.year)}`;
 }
 
 /** "2024-07-16" */
