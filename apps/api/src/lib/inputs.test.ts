@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { amountSchema, idSchema, isoDateSchema, ratePercentSchema } from "./inputs";
+import {
+  amountSchema,
+  idSchema,
+  isoDateSchema,
+  optionalText,
+  pageSchema,
+  ratePercentSchema,
+} from "./inputs";
 
 describe("isoDateSchema", () => {
   it("accepts real dates the BS calendar covers", () => {
@@ -63,5 +70,39 @@ describe("idSchema", () => {
   it("accepts UUIDs only", () => {
     expect(idSchema.safeParse("3f1c7f9e-8a2b-4c3d-9e4f-5a6b7c8d9e0f").success).toBe(true);
     expect(idSchema.safeParse("123").success).toBe(false);
+  });
+});
+
+describe("pageSchema", () => {
+  it("defaults to the first page of 20", () => {
+    expect(pageSchema.parse({})).toEqual({ page: 1, pageSize: 20 });
+  });
+
+  it("reads query-string numbers", () => {
+    expect(pageSchema.parse({ page: "3", pageSize: "50" })).toEqual({ page: 3, pageSize: 50 });
+  });
+
+  it("rejects out-of-range values", () => {
+    expect(pageSchema.safeParse({ page: "0" }).success).toBe(false);
+    expect(pageSchema.safeParse({ pageSize: "101" }).success).toBe(false);
+    expect(pageSchema.safeParse({ page: "1.5" }).success).toBe(false);
+  });
+});
+
+describe("optionalText", () => {
+  const schema = optionalText(10);
+
+  it("trims and keeps real text", () => {
+    expect(schema.parse("  hello ")).toBe("hello");
+  });
+
+  it("treats blank text and missing values as undefined", () => {
+    expect(schema.parse("   ")).toBeUndefined();
+    expect(schema.parse(undefined)).toBeUndefined();
+  });
+
+  it("enforces the maximum length after trimming", () => {
+    expect(schema.safeParse("  0123456789  ").success).toBe(true);
+    expect(schema.safeParse("01234567890").success).toBe(false);
   });
 });
