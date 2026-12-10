@@ -31,5 +31,4 @@ export default defineConfig([
     },
   },
   prettier, // must be last: turns off rules that conflict with Prettier
-  prettier, // must be last: turns off rules that conflict with Prettier
 ]);
