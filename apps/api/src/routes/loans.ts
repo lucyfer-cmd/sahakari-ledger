@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { userIdOf } from "../auth/context";
 import { requireRole } from "../auth/middleware";
+import { MANAGER_ROLES } from "../auth/roles";
 import { idSchema } from "../lib/inputs";
 import {
   createLoan,
@@ -17,7 +18,7 @@ import { parseOrThrow } from "../validation";
 
 export const loansRouter = Router();
 
-const managers = requireRole("ADMIN", "ACCOUNTANT");
+const managers = requireRole(...MANAGER_ROLES);
 
 loansRouter.get("/", async (req, res) => {
   res.json(await listLoans(parseOrThrow(listLoansSchema, req.query)));
