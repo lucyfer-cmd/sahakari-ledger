@@ -8,6 +8,7 @@ import { authenticate, requireRole } from "./auth/middleware";
 import { MANAGER_ROLES, STAFF_ROLES } from "./auth/roles";
 import { env } from "./config/env";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler";
+import { noStore } from "./middleware/no-store";
 import { createAuthRouter } from "./routes/auth";
 import { healthRouter } from "./routes/health";
 import { ledgerRouter } from "./routes/ledger";
@@ -23,6 +24,7 @@ export function createApp() {
   app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }));
   app.use(express.json());
   app.use(cookieParser());
+  app.use("/api", noStore);
 
   app.use("/api/health", healthRouter);
   app.use("/api/auth", createAuthRouter());

@@ -1,4 +1,4 @@
-import { Router, type RequestHandler } from "express";
+import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { clearAuthCookie, setAuthCookie } from "../auth/cookie";
@@ -8,17 +8,13 @@ import { signToken } from "../auth/token";
 import { env } from "../config/env";
 import { prisma } from "../db/prisma";
 import { HttpError } from "../errors";
+import { noStore } from "../middleware/no-store";
 import { parseOrThrow } from "../validation";
 
 const loginSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email("must be a valid email address")),
   password: z.string().min(1, "is required").max(200, "is too long"),
 });
-
-const noStore: RequestHandler = (_req, res, next) => {
-  res.setHeader("Cache-Control", "no-store");
-  next();
-};
 
 export interface AuthRouterOptions {
   /** Failed-or-not login attempts allowed per IP in 15 minutes. */

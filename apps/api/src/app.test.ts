@@ -22,3 +22,16 @@ describe("unknown routes", () => {
     expect(res.body.error.code).toBe("NOT_FOUND");
   });
 });
+
+describe("caching", () => {
+  it("tells browsers not to store API responses", async () => {
+    const health = await request(app).get("/api/health");
+    const missing = await request(app).get("/api/does-not-exist");
+    const unauthenticated = await request(app).get("/api/members");
+
+    expect(health.headers["cache-control"]).toBe("no-store");
+    expect(missing.headers["cache-control"]).toBe("no-store");
+    expect(unauthenticated.status).toBe(401);
+    expect(unauthenticated.headers["cache-control"]).toBe("no-store");
+  });
+});
