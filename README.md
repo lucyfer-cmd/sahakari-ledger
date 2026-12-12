@@ -51,13 +51,14 @@ npm run dev:web   # http://localhost:5173
 
 ## Scripts
 
-| Command           | What it does               |
-| ----------------- | -------------------------- |
-| `npm run dev:api` | Start API with auto-reload |
-| `npm run dev:web` | Start React dev server     |
-| `npm test`        | Run all tests              |
-| `npm run lint`    | Lint the whole repo        |
-| `npm run build`   | Build all apps             |
+| Command             | What it does               |
+| ------------------- | -------------------------- |
+| `npm run dev:api`   | Start API with auto-reload |
+| `npm run dev:web`   | Start React dev server     |
+| `npm test`          | Run all tests              |
+| `npm run lint`      | Lint the whole repo        |
+| `npm run typecheck` | Type-check all apps        |
+| `npm run build`     | Build all apps             |
 
 ## Dates
 

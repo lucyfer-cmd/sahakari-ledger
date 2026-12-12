@@ -40,9 +40,7 @@ jobs:
         run: npm run format:check
 
       - name: Typecheck
-        run: |
-          npm run typecheck -w apps/api
-          npm run typecheck -w apps/web
+        run: npm run typecheck
 
       - name: Test
         run: npm test
