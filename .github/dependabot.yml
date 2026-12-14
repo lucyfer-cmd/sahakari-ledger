@@ -1,0 +1,24 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: sunday
+      timezone: Asia/Kathmandu
+    open-pull-requests-limit: 5
+    groups:
+      dev-dependencies:
+        dependency-type: development
+        update-types: [minor, patch]
+      production-dependencies:
+        dependency-type: production
+        update-types: [patch]
+    ignore:
+      # The BS calendar tables are pinned on purpose; upgrade by hand after checking dates.
+      - dependency-name: nepali-date-converter
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
