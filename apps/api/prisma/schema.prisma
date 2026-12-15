@@ -15,6 +15,48 @@ enum Role {
   MEMBER
 }
 
+enum Gender {
+  FEMALE
+  MALE
+  OTHER
+}
+
+enum MemberStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum AccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  INCOME
+  EXPENSE
+}
+
+enum JournalSource {
+  MANUAL
+  SAVINGS
+  LOAN
+  INTEREST
+}
+
+enum SavingsTxType {
+  DEPOSIT
+  WITHDRAWAL
+  INTEREST
+}
+
+enum LoanMethod {
+  FLAT
+  DECLINING
+}
+
+enum LoanStatus {
+  ACTIVE
+  CLOSED
+}
+
 model User {
   id           String   @id @default(uuid())
   email        String   @unique
@@ -25,5 +67,236 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
+  journalEntries      JournalEntry[]
+  savingsTransactions SavingsTransaction[]
+  loans               Loan[]
+  loanPayments        LoanPayment[]
+  interestRuns        InterestRun[]
+
   @@map("users")
+}
+
+model Member {
+  id            String       @id @default(uuid())
+  memberNo      Int          @unique @default(autoincrement()) @map("member_no")
+  fullName      String       @map("full_name")
+  fullNameNe    String?      @map("full_name_ne")
+  gender        Gender
+  dateOfBirth   DateTime     @map("date_of_birth") @db.Date
+  phone         String
+  address       String
+  citizenshipNo String       @unique @map("citizenship_no")
+  panNo         String?      @map("pan_no")
+  joinedOn      DateTime     @map("joined_on") @db.Date
+  status        MemberStatus @default(ACTIVE)
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+
+  nominees        Nominee[]
+  savingsAccounts SavingsAccount[]
+  loans           Loan[]
+
+  @@map("members")
+}
+
+model Nominee {
+  id       String  @id @default(uuid())
+  memberId String  @map("member_id")
+  fullName String  @map("full_name")
+  relation String
+  phone    String?
+
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([memberId])
+  @@map("nominees")
+}
+
+model LedgerAccount {
+  id     String      @id @default(uuid())
+  code   String      @unique
+  name   String
+  nameNe String      @map("name_ne")
+  type   AccountType
+
+  lines JournalLine[]
+
+  @@map("ledger_accounts")
+}
+
+model JournalEntry {
+  id          String        @id @default(uuid())
+  entryNo     Int           @unique @default(autoincrement()) @map("entry_no")
+  date        DateTime      @db.Date
+  description String
+  source      JournalSource
+  createdById String        @map("created_by_id")
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  createdBy User          @relation(fields: [createdById], references: [id])
+  lines     JournalLine[]
+
+  savingsTransactions SavingsTransaction[]
+  loans               Loan[]
+  loanPayments        LoanPayment[]
+  interestRuns        InterestRun[]
+
+  @@index([date])
+  @@map("journal_entries")
+}
+
+model JournalLine {
+  id        String @id @default(uuid())
+  entryId   String @map("entry_id")
+  accountId String @map("account_id")
+  debit     BigInt @default(0)
+  credit    BigInt @default(0)
+
+  entry   JournalEntry  @relation(fields: [entryId], references: [id])
+  account LedgerAccount @relation(fields: [accountId], references: [id])
+
+  @@index([entryId])
+  @@index([accountId])
+  @@map("journal_lines")
+}
+
+model SavingsAccount {
+  id             String   @id @default(uuid())
+  accountNo      Int      @unique @default(autoincrement()) @map("account_no")
+  memberId       String   @map("member_id")
+  interestRateBp Int      @map("interest_rate_bp")
+  openedOn       DateTime @map("opened_on") @db.Date
+  balance        BigInt   @default(0)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  member        Member               @relation(fields: [memberId], references: [id])
+  transactions  SavingsTransaction[]
+  interestItems InterestRunItem[]
+
+  @@index([memberId])
+  @@map("savings_accounts")
+}
+
+model SavingsTransaction {
+  id             String        @id @default(uuid())
+  accountId      String        @map("account_id")
+  type           SavingsTxType
+  amount         BigInt
+  date           DateTime      @db.Date
+  note           String?
+  journalEntryId String        @map("journal_entry_id")
+  interestRunId  String?       @map("interest_run_id")
+  createdById    String        @map("created_by_id")
+  createdAt      DateTime      @default(now()) @map("created_at")
+
+  account      SavingsAccount @relation(fields: [accountId], references: [id])
+  journalEntry JournalEntry   @relation(fields: [journalEntryId], references: [id])
+  interestRun  InterestRun?   @relation(fields: [interestRunId], references: [id])
+  createdBy    User           @relation(fields: [createdById], references: [id])
+
+  @@index([accountId, date])
+  @@index([date])
+  @@map("savings_transactions")
+}
+
+model InterestRun {
+  id             String   @id @default(uuid())
+  fromDate       DateTime @map("from_date") @db.Date
+  toDate         DateTime @map("to_date") @db.Date
+  tdsRateBp      Int      @map("tds_rate_bp")
+  grossTotal     BigInt   @map("gross_total")
+  tdsTotal       BigInt   @map("tds_total")
+  netTotal       BigInt   @map("net_total")
+  accountsCount  Int      @map("accounts_count")
+  journalEntryId String   @map("journal_entry_id")
+  createdById    String   @map("created_by_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  journalEntry JournalEntry         @relation(fields: [journalEntryId], references: [id])
+  createdBy    User                 @relation(fields: [createdById], references: [id])
+  items        InterestRunItem[]
+  transactions SavingsTransaction[]
+
+  @@map("interest_runs")
+}
+
+model InterestRunItem {
+  id        String @id @default(uuid())
+  runId     String @map("run_id")
+  accountId String @map("account_id")
+  gross     BigInt
+  tds       BigInt
+  net       BigInt
+
+  run     InterestRun    @relation(fields: [runId], references: [id])
+  account SavingsAccount @relation(fields: [accountId], references: [id])
+
+  @@index([runId])
+  @@map("interest_run_items")
+}
+
+model Loan {
+  id                   String     @id @default(uuid())
+  loanNo               Int        @unique @default(autoincrement()) @map("loan_no")
+  memberId             String     @map("member_id")
+  principal            BigInt
+  interestRateBp       Int        @map("interest_rate_bp")
+  termMonths           Int        @map("term_months")
+  method               LoanMethod
+  purpose              String?
+  disbursedOn          DateTime   @map("disbursed_on") @db.Date
+  status               LoanStatus @default(ACTIVE)
+  principalOutstanding BigInt     @map("principal_outstanding")
+  closedOn             DateTime?  @map("closed_on") @db.Date
+  journalEntryId       String     @map("journal_entry_id")
+  createdById          String     @map("created_by_id")
+  createdAt            DateTime   @default(now()) @map("created_at")
+
+  member       Member            @relation(fields: [memberId], references: [id])
+  journalEntry JournalEntry      @relation(fields: [journalEntryId], references: [id])
+  createdBy    User              @relation(fields: [createdById], references: [id])
+  installments LoanInstallment[]
+  payments     LoanPayment[]
+
+  @@index([memberId])
+  @@index([status])
+  @@map("loans")
+}
+
+model LoanInstallment {
+  id            String   @id @default(uuid())
+  loanId        String   @map("loan_id")
+  number        Int
+  dueDate       DateTime @map("due_date") @db.Date
+  principalDue  BigInt   @map("principal_due")
+  interestDue   BigInt   @map("interest_due")
+  principalPaid BigInt   @default(0) @map("principal_paid")
+  interestPaid  BigInt   @default(0) @map("interest_paid")
+
+  loan Loan @relation(fields: [loanId], references: [id])
+
+  @@unique([loanId, number])
+  @@index([dueDate])
+  @@map("loan_installments")
+}
+
+model LoanPayment {
+  id             String   @id @default(uuid())
+  loanId         String   @map("loan_id")
+  date           DateTime @db.Date
+  amount         BigInt
+  principalPaid  BigInt   @map("principal_paid")
+  interestPaid   BigInt   @map("interest_paid")
+  journalEntryId String   @map("journal_entry_id")
+  createdById    String   @map("created_by_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  loan         Loan         @relation(fields: [loanId], references: [id])
+  journalEntry JournalEntry @relation(fields: [journalEntryId], references: [id])
+  createdBy    User         @relation(fields: [createdById], references: [id])
+
+  @@index([loanId])
+  @@index([date])
+  @@map("loan_payments")
 }
