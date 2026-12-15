@@ -1,5 +1,5 @@
-import { toNepaliDigits } from "./nepali-numerals";
 import { dateConfigMap } from "nepali-date-converter";
+import { toNepaliDigits } from "./nepali-numerals";
 
 /**
  * Bikram Sambat (BS) <-> Gregorian (AD) date utilities.
@@ -198,7 +198,7 @@ export function formatBsDate(bs: BsDate): string {
   return `${pad(bs.year, 4)}-${pad(bs.month, 2)}-${pad(bs.day, 2)}`;
 }
 
-/** "1 Shrawan 2081" */
+/** "1 Shrawan 2081" or "१ श्रावण २०८१" is added with Nepali numerals in the next commit. */
 export function formatBsDateLong(bs: BsDate): string {
   assertValidBs(bs);
   return `${bs.day} ${BS_MONTHS_EN[bs.month - 1]} ${bs.year}`;

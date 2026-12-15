@@ -1,54 +1,68 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createMemoryRouter } from "react-router";
-import { RouterProvider } from "react-router/dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { LANGUAGE_STORAGE_KEY } from "./i18n";
-import { routes } from "./router";
+import { TEST_USER, mockApi } from "./test/mock-api";
 
-function renderAt(path: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
-  return render(<RouterProvider router={router} />);
-}
-
-beforeEach(() => {
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true }));
-});
+const EMPTY_PAGE = { items: [], total: 0, page: 1, pageSize: 20 };
+const EMPTY_ROUTES = {
+  "GET /api/dashboard": {
+    summary: {
+      asOf: "2026-12-09",
+      activeMembers: 0,
+      savingsAccounts: 0,
+      totalSavings: "0.00",
+      activeLoans: 0,
+      loansOutstanding: "0.00",
+      overdueLoans: 0,
+      overdueAmount: "0.00",
+      todayDeposits: "0.00",
+      todayRepayments: "0.00",
+      recentEntries: [],
+    },
+  },
+  "GET /api/members": EMPTY_PAGE,
+  "GET /api/loans": EMPTY_PAGE,
+  "GET /api/savings/accounts": EMPTY_PAGE,
+};
+import { renderApp } from "./test/render-app";
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("navigation", () => {
+describe("navigation (signed in)", () => {
   it("shows the dashboard at / and marks its link as current", async () => {
-    renderAt("/");
+    mockApi({ signedInAs: TEST_USER, routes: EMPTY_ROUTES });
+    renderApp("/");
 
-    expect(screen.getByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Main navigation" });
     expect(within(nav).getByRole("link", { name: "Dashboard" })).toHaveAttribute(
       "aria-current",
       "page",
     );
-    expect(await screen.findByText("API online")).toBeInTheDocument();
   });
 
   it("moves between sections", async () => {
+    mockApi({ signedInAs: TEST_USER, routes: EMPTY_ROUTES });
     const user = userEvent.setup();
-    renderAt("/");
+    renderApp("/");
 
+    await screen.findByRole("heading", { name: "Dashboard" });
     await user.click(screen.getByRole("link", { name: "Members" }));
     expect(screen.getByRole("heading", { name: "Members" })).toBeInTheDocument();
-    expect(screen.getByText("This section is coming soon.")).toBeInTheDocument();
 
     await user.click(screen.getByRole("link", { name: "Loans" }));
     expect(screen.getByRole("heading", { name: "Loans" })).toBeInTheDocument();
   });
 
   it("shows a not-found page inside the layout and links back", async () => {
+    mockApi({ signedInAs: TEST_USER, routes: EMPTY_ROUTES });
     const user = userEvent.setup();
-    renderAt("/does-not-exist");
+    renderApp("/does-not-exist");
 
-    expect(screen.getByRole("heading", { name: "Page not found" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Main navigation" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("link", { name: "Back to dashboard" }));
@@ -58,9 +72,11 @@ describe("navigation", () => {
 
 describe("language toggle", () => {
   it("switches the interface to Nepali, remembers it and updates the page language", async () => {
+    mockApi({ signedInAs: TEST_USER, routes: EMPTY_ROUTES });
     const user = userEvent.setup();
-    renderAt("/members");
+    renderApp("/members");
 
+    await screen.findByRole("heading", { name: "Members" });
     const english = screen.getByRole("button", { name: "English" });
     const nepali = screen.getByRole("button", { name: "नेपाली" });
     expect(english).toHaveAttribute("aria-pressed", "true");
@@ -78,9 +94,11 @@ describe("language toggle", () => {
   });
 
   it("switches back to English", async () => {
+    mockApi({ signedInAs: TEST_USER, routes: EMPTY_ROUTES });
     const user = userEvent.setup();
-    renderAt("/");
+    renderApp("/");
 
+    await screen.findByRole("heading", { name: "Dashboard" });
     await user.click(screen.getByRole("button", { name: "नेपाली" }));
     await user.click(screen.getByRole("button", { name: "English" }));
 
