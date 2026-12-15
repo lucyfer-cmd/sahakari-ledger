@@ -20,7 +20,9 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepare": "husky"
+    "prepare": "husky",
+    "demo:setup": "npm run demo:setup -w apps/api",
+    "demo:start": "npm run demo:start -w apps/api"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs,cjs}": [

@@ -15,7 +15,11 @@
     "db:validate": "prisma validate",
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
-    "db:seed": "tsx --env-file=.env src/scripts/seed-admin.ts"
+    "db:seed": "tsx --env-file=.env src/scripts/seed-admin.ts",
+    "db:setup": "tsx --env-file=.env src/scripts/setup-db.ts",
+    "db:seed:demo": "tsx --env-file=.env src/scripts/seed-demo.ts",
+    "demo:setup": "node --env-file=.env dist/scripts/setup-db.js --reset && node --env-file=.env dist/scripts/seed-admin.js && node --env-file=.env dist/scripts/seed-demo.js",
+    "demo:start": "node --env-file=.env dist/server.js"
   },
   "keywords": [],
   "author": "",
@@ -47,6 +51,6 @@
     "supertest": "^7.3.2",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
-    "vitest": "^5.1.2"
+    "vitest": "^3.2.7"
   }
 }
