@@ -18,6 +18,8 @@ const envSchema = z.object({
     .positive()
     .default(8 * 60 * 60),
   LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
+  /** Tax deducted at source on savings interest, in basis points (500 = 5%). Confirm the rate with your accountant. */
+  TDS_RATE_BP: z.coerce.number().int().min(0).max(10_000).default(500),
 });
 
 const parsed = envSchema.safeParse(process.env);

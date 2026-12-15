@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { hashPassword, passwordSchema } from "../auth/password";
+import { ensureChartOfAccounts } from "../ledger/accounts";
 import { prisma } from "../db/prisma";
 
 const seedSchema = z.object({
@@ -9,6 +10,9 @@ const seedSchema = z.object({
 });
 
 async function main() {
+  await ensureChartOfAccounts(prisma);
+  console.warn("Chart of accounts is ready.");
+
   const parsed = seedSchema.safeParse(process.env);
   if (!parsed.success) {
     const problems = parsed.error.issues.map((i) => `  ${i.path.join(".")}: ${i.message}`);
