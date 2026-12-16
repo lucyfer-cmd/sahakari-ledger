@@ -6,6 +6,7 @@ import { ACCOUNT_CODES } from "../ledger/accounts";
 import { postJournal } from "../ledger/journal";
 import { daysBetween, dbDateToIso, isoToDbDate, todayDbDate, todayIso } from "../lib/dates";
 import { formatNo } from "../lib/format";
+import { assertNotFuture } from "../lib/guards";
 import { amountSchema, isoDateSchema, pageSchema, ratePercentSchema } from "../lib/inputs";
 import { isoDate, money, percent } from "../lib/serialize";
 import { DateError } from "../utils/bs-date";
@@ -54,11 +55,7 @@ type LoanTerms = Pick<
 
 function scheduleFor(terms: LoanTerms): { disbursedOn: Date; items: ScheduleItem[] } {
   const disbursedOn = isoToDbDate(terms.disbursedOn ?? todayIso());
-  if (disbursedOn.getTime() > todayDbDate().getTime()) {
-    throw new HttpError(400, "VALIDATION_ERROR", "Some fields are invalid", [
-      { field: "disbursedOn", message: "cannot be in the future" },
-    ]);
-  }
+  assertNotFuture(disbursedOn, "disbursedOn");
   try {
     const items = buildSchedule({
       principal: terms.principal,
@@ -341,11 +338,7 @@ export async function repayLoan(params: {
 }) {
   const { loanId, amount, userId } = params;
   const date = isoToDbDate(params.date ?? todayIso());
-  if (date.getTime() > todayDbDate().getTime()) {
-    throw new HttpError(400, "VALIDATION_ERROR", "Some fields are invalid", [
-      { field: "date", message: "cannot be in the future" },
-    ]);
-  }
+  assertNotFuture(date, "date");
 
   return prisma.$transaction(async (tx) => {
     // Lock the loan so two repayments cannot be applied to the same installment at once.

@@ -5,8 +5,9 @@ import { HttpError } from "../errors";
 import type { Prisma } from "../generated/prisma/client";
 import { ACCOUNT_CODES } from "../ledger/accounts";
 import { postJournal, type Tx } from "../ledger/journal";
-import { dbDateToIso, isoToDbDate, todayDbDate, todayIso } from "../lib/dates";
+import { dbDateToIso, isoToDbDate, todayIso } from "../lib/dates";
 import { formatNo } from "../lib/format";
+import { assertNotFuture } from "../lib/guards";
 import { amountSchema, isoDateSchema, pageSchema, ratePercentSchema } from "../lib/inputs";
 import { isoDate, money, percent } from "../lib/serialize";
 import { calculateInterest, calculateTds, type BalanceChange } from "./interest";
@@ -54,14 +55,6 @@ async function assertPeriodOpen(tx: Tx, date: Date) {
       "PERIOD_CLOSED",
       `Interest has been posted up to ${dbDateToIso(closed.toDate)}. Transactions on or before that date are locked.`,
     );
-  }
-}
-
-function assertNotFuture(date: Date, field = "date") {
-  if (date.getTime() > todayDbDate().getTime()) {
-    throw new HttpError(400, "VALIDATION_ERROR", "Some fields are invalid", [
-      { field, message: "cannot be in the future" },
-    ]);
   }
 }
 
