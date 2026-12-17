@@ -7,7 +7,13 @@ import { postJournal } from "../ledger/journal";
 import { daysBetween, dbDateToIso, isoToDbDate, todayDbDate, todayIso } from "../lib/dates";
 import { formatNo } from "../lib/format";
 import { assertNotFuture } from "../lib/guards";
-import { amountSchema, isoDateSchema, pageSchema, ratePercentSchema } from "../lib/inputs";
+import {
+  amountSchema,
+  isoDateSchema,
+  optionalText,
+  pageSchema,
+  ratePercentSchema,
+} from "../lib/inputs";
 import { isoDate, money, percent } from "../lib/serialize";
 import { DateError } from "../utils/bs-date";
 import { buildSchedule, scheduleTotals, type ScheduleItem } from "./schedule";
@@ -27,12 +33,7 @@ export const previewLoanSchema = z.object(loanTermsShape);
 export const createLoanSchema = z.object({
   ...loanTermsShape,
   memberId: z.uuid(),
-  purpose: z
-    .string()
-    .trim()
-    .max(200)
-    .transform((value) => (value === "" ? undefined : value))
-    .optional(),
+  purpose: optionalText(200),
 });
 
 export const repaymentSchema = z.object({
@@ -110,7 +111,7 @@ export async function createLoan(input: z.output<typeof createLoanSchema>, userI
 
     const entry = await postJournal(tx, {
       date: disbursedOn,
-      description: `Loan disbursement to ${member.fullName} (M-${String(member.memberNo).padStart(4, "0")})`,
+      description: `Loan disbursement to ${member.fullName} (${formatNo("M", member.memberNo)})`,
       source: "LOAN",
       createdById: userId,
       lines: [
@@ -154,7 +155,7 @@ type InstallmentRow = {
   interestPaid: bigint;
 };
 
-function installmentStatus(
+export function installmentStatus(
   row: InstallmentRow,
   today: Date,
 ): "PAID" | "PARTIAL" | "OVERDUE" | "UPCOMING" {
@@ -165,7 +166,7 @@ function installmentStatus(
   return paid > 0n ? "PARTIAL" : "UPCOMING";
 }
 
-function summarize(installments: InstallmentRow[], today: Date) {
+export function summarizeInstallments(installments: InstallmentRow[], today: Date) {
   let outstanding = 0n;
   let overdue = 0n;
   let overdueCount = 0;
@@ -211,7 +212,7 @@ export async function getLoan(id: string, today: Date = todayDbDate()) {
   });
   if (!loan) throw new HttpError(404, "NOT_FOUND", "Loan not found");
 
-  const summary = summarize(loan.installments, today);
+  const summary = summarizeInstallments(loan.installments, today);
   const scheduled = scheduleTotals(loan.installments);
 
   return {
@@ -311,7 +312,7 @@ export async function listLoans(
     page,
     pageSize,
     items: rows.map((loan) => {
-      const summary = summarize(loan.installments, today);
+      const summary = summarizeInstallments(loan.installments, today);
       return {
         id: loan.id,
         loanNo: loan.loanNo,
@@ -357,7 +358,7 @@ export async function repayLoan(params: {
       ]);
     }
 
-    const outstanding = summarize(loan.installments, date).outstandingTotal;
+    const outstanding = summarizeInstallments(loan.installments, date).outstandingTotal;
     if (amount > outstanding) {
       throw new HttpError(
         409,

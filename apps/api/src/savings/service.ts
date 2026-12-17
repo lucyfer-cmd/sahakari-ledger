@@ -8,7 +8,13 @@ import { postJournal, type Tx } from "../ledger/journal";
 import { dbDateToIso, isoToDbDate, todayIso } from "../lib/dates";
 import { formatNo } from "../lib/format";
 import { assertNotFuture } from "../lib/guards";
-import { amountSchema, isoDateSchema, pageSchema, ratePercentSchema } from "../lib/inputs";
+import {
+  amountSchema,
+  isoDateSchema,
+  optionalText,
+  pageSchema,
+  ratePercentSchema,
+} from "../lib/inputs";
 import { isoDate, money, percent } from "../lib/serialize";
 import { calculateInterest, calculateTds, type BalanceChange } from "./interest";
 
@@ -26,12 +32,7 @@ export const openAccountSchema = z.object({
 export const transactionSchema = z.object({
   amount: amountSchema,
   date: isoDateSchema.optional(),
-  note: z
-    .string()
-    .trim()
-    .max(200)
-    .transform((value) => (value === "" ? undefined : value))
-    .optional(),
+  note: optionalText(200),
 });
 
 export const interestPeriodSchema = z.object({
