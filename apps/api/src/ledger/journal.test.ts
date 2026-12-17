@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { HttpError } from "../errors";
-import { validateJournalLines } from "./journal";
+import { postJournal, validateJournalLines, type Tx } from "./journal";
 
 function errorOf(fn: () => void): HttpError {
   try {
@@ -71,5 +71,94 @@ describe("validateJournalLines", () => {
       ]),
     );
     expect(error.code).toBe("INVALID_ENTRY");
+  });
+});
+
+describe("postJournal", () => {
+  const date = new Date(Date.UTC(2026, 11, 17));
+
+  function makeTx(accounts: { id: string; code: string }[]) {
+    const findMany = vi.fn().mockResolvedValue(accounts);
+    const create = vi.fn().mockResolvedValue({ id: "entry-1", entryNo: 42 });
+    const tx = {
+      ledgerAccount: { findMany },
+      journalEntry: { create },
+    } as unknown as Tx;
+    return { tx, findMany, create };
+  }
+
+  it("rejects blank descriptions before touching the database", async () => {
+    const { tx, findMany } = makeTx([]);
+
+    await expect(
+      postJournal(tx, {
+        date,
+        description: "   ",
+        source: "MANUAL",
+        createdById: "user-1",
+        lines: [
+          { account: "1010", debit: 100n },
+          { account: "2010", credit: 100n },
+        ],
+      }),
+    ).rejects.toMatchObject({ status: 400, code: "INVALID_ENTRY" });
+    expect(findMany).not.toHaveBeenCalled();
+  });
+
+  it("rejects unknown ledger account codes", async () => {
+    const { tx, create } = makeTx([{ id: "acc-cash", code: "1010" }]);
+
+    await expect(
+      postJournal(tx, {
+        date,
+        description: "Opening adjustment",
+        source: "MANUAL",
+        createdById: "user-1",
+        lines: [
+          { account: "1010", debit: 500n },
+          { account: "9999", credit: 500n },
+        ],
+      }),
+    ).rejects.toMatchObject({
+      status: 400,
+      code: "UNKNOWN_ACCOUNT",
+      message: "Unknown ledger account: 9999",
+    });
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("maps account codes to ids and creates the entry with 0n defaults", async () => {
+    const { tx, create } = makeTx([
+      { id: "acc-cash", code: "1010" },
+      { id: "acc-savings", code: "2010" },
+    ]);
+
+    const result = await postJournal(tx, {
+      date,
+      description: "Cash deposit",
+      source: "SAVINGS",
+      createdById: "user-1",
+      lines: [
+        { account: "1010", debit: 2500n },
+        { account: "2010", credit: 2500n },
+      ],
+    });
+
+    expect(result).toEqual({ id: "entry-1", entryNo: 42 });
+    expect(create).toHaveBeenCalledWith({
+      data: {
+        date,
+        description: "Cash deposit",
+        source: "SAVINGS",
+        createdById: "user-1",
+        lines: {
+          create: [
+            { accountId: "acc-cash", debit: 2500n, credit: 0n },
+            { accountId: "acc-savings", debit: 0n, credit: 2500n },
+          ],
+        },
+      },
+      select: { id: true, entryNo: true },
+    });
   });
 });
