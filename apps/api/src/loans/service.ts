@@ -14,6 +14,7 @@ import {
   pageSchema,
   ratePercentSchema,
 } from "../lib/inputs";
+import { parseNumberSearch } from "../lib/search";
 import { isoDate, money, percent } from "../lib/serialize";
 import { DateError } from "../utils/bs-date";
 import { buildSchedule, scheduleTotals, type ScheduleItem } from "./schedule";
@@ -270,6 +271,15 @@ export async function listLoans(
   today: Date = todayDbDate(),
 ) {
   const { status, search, memberId, page, pageSize } = query;
+  const parsedNo = search ? parseNumberSearch(search) : null;
+  const numberMatches: Prisma.LoanWhereInput[] = parsedNo
+    ? [
+        ...(!parsedNo.prefix || parsedNo.prefix === "L" ? [{ loanNo: parsedNo.number }] : []),
+        ...(!parsedNo.prefix || parsedNo.prefix === "M"
+          ? [{ member: { memberNo: parsedNo.number } }]
+          : []),
+      ]
+    : [];
   const where: Prisma.LoanWhereInput = {
     ...(status && { status }),
     ...(memberId && { memberId }),
@@ -277,9 +287,7 @@ export async function listLoans(
       OR: [
         { member: { fullName: { contains: search, mode: "insensitive" } } },
         { member: { fullNameNe: { contains: search } } },
-        ...(/^\d{1,9}$/.test(search)
-          ? [{ loanNo: Number(search) }, { member: { memberNo: Number(search) } }]
-          : []),
+        ...numberMatches,
       ],
     }),
   };

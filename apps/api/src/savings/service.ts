@@ -15,6 +15,7 @@ import {
   pageSchema,
   ratePercentSchema,
 } from "../lib/inputs";
+import { parseNumberSearch } from "../lib/search";
 import { isoDate, money, percent } from "../lib/serialize";
 import { calculateInterest, calculateTds, type BalanceChange } from "./interest";
 
@@ -61,15 +62,22 @@ async function assertPeriodOpen(tx: Tx, date: Date) {
 
 export async function listSavingsAccounts(query: z.output<typeof listAccountsSchema>) {
   const { search, memberId, page, pageSize } = query;
+  const parsedNo = search ? parseNumberSearch(search) : null;
+  const numberMatches: Prisma.SavingsAccountWhereInput[] = parsedNo
+    ? [
+        ...(!parsedNo.prefix || parsedNo.prefix === "S" ? [{ accountNo: parsedNo.number }] : []),
+        ...(!parsedNo.prefix || parsedNo.prefix === "M"
+          ? [{ member: { memberNo: parsedNo.number } }]
+          : []),
+      ]
+    : [];
   const where: Prisma.SavingsAccountWhereInput = {
     ...(memberId && { memberId }),
     ...(search && {
       OR: [
         { member: { fullName: { contains: search, mode: "insensitive" } } },
         { member: { fullNameNe: { contains: search } } },
-        ...(/^\d{1,9}$/.test(search)
-          ? [{ accountNo: Number(search) }, { member: { memberNo: Number(search) } }]
-          : []),
+        ...numberMatches,
       ],
     }),
   };
