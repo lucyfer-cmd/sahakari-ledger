@@ -107,3 +107,43 @@ describe("language toggle", () => {
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe("en");
   });
 });
+
+describe("role-gated navigation and screens", () => {
+  it("hides Ledger and Reports from collectors and blocks direct access to manager pages", async () => {
+    mockApi({
+      signedInAs: { ...TEST_USER, role: "COLLECTOR", fullName: "Hari Collector" },
+      routes: EMPTY_ROUTES,
+    });
+    renderApp("/");
+
+    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
+    const nav = screen.getByRole("navigation", { name: "Main navigation" });
+    expect(within(nav).getByRole("link", { name: "Members" })).toBeInTheDocument();
+    expect(within(nav).queryByRole("link", { name: "Ledger" })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole("link", { name: "Reports" })).not.toBeInTheDocument();
+  });
+
+  it("explains restricted access when a collector visits /ledger directly", async () => {
+    mockApi({
+      signedInAs: { ...TEST_USER, role: "COLLECTOR" },
+      routes: EMPTY_ROUTES,
+    });
+    renderApp("/ledger");
+
+    expect(await screen.findByRole("heading", { name: "No access" })).toBeInTheDocument();
+    expect(
+      screen.getByText("This page is for administrators and accountants only."),
+    ).toBeInTheDocument();
+  });
+
+  it("explains staff-only access when a member account signs in", async () => {
+    mockApi({
+      signedInAs: { ...TEST_USER, role: "MEMBER" },
+      routes: EMPTY_ROUTES,
+    });
+    renderApp("/");
+
+    expect(await screen.findByRole("heading", { name: "No access" })).toBeInTheDocument();
+    expect(screen.getByText("This system is for cooperative staff only.")).toBeInTheDocument();
+  });
+});
