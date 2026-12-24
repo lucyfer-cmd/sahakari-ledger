@@ -162,9 +162,9 @@ interface AgingRow {
 }
 
 export const AGING_BUCKETS = ["1-30", "31-60", "61-90", "90+"] as const;
-type Bucket = (typeof AGING_BUCKETS)[number];
+export type AgingBucket = (typeof AGING_BUCKETS)[number];
 
-function bucketFor(days: number): Bucket {
+export function bucketFor(days: number): AgingBucket {
   if (days <= 30) return "1-30";
   if (days <= 60) return "31-60";
   if (days <= 90) return "61-90";
