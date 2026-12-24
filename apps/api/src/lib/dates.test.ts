@@ -3,11 +3,14 @@ import { adToBs, daysInBsMonth, MAX_BS_YEAR, MIN_BS_YEAR } from "../utils/bs-dat
 import {
   addBsMonths,
   addBsMonthsToDbDate,
+  addDaysToIso,
   adToDbDate,
   daysBetween,
   dbDateToAd,
   dbDateToIso,
+  isoDaysAgo,
   isoToDbDate,
+  todayDbDate,
   todayIso,
 } from "./dates";
 
@@ -78,5 +81,16 @@ describe("adding BS months", () => {
   it("works on database dates", () => {
     const due = addBsMonthsToDbDate(isoToDbDate("2026-12-09"), 1);
     expect(adToBs(dbDateToAd(due))).toEqual({ year: 2083, month: 9, day: 23 });
+  });
+});
+
+describe("ISO day offsets", () => {
+  it("adds and subtracts days from YYYY-MM-DD dates and computes relative Nepal dates", () => {
+    expect(addDaysToIso("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addDaysToIso("2027-01-01", -1)).toBe("2026-12-31");
+
+    const now = new Date("2024-04-12T18:15:00Z"); // 2024-04-13 in Nepal
+    expect(dbDateToIso(todayDbDate(now))).toBe("2024-04-13");
+    expect(isoDaysAgo(3, now)).toBe("2024-04-10");
   });
 });
