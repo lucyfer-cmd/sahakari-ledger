@@ -3,15 +3,15 @@
 A full-stack ledger and accounting system for savings and credit
 cooperatives (SACCOS) in Nepal.
 
-## Features (planned)
+## Features
 
-- Member and nominee management
-- Savings accounts: regular, fixed and recurring deposits
-- Loans with flat and declining-balance repayment schedules
-- Double-entry general ledger with trial balance and balance sheet
-- Interest calculation with configurable TDS
+- Member and nominee management with active/inactive balance safeguards
+- Savings accounts with deposits, withdrawals, running balances and period-locked interest runs
+- Loans with flat and declining-balance repayment schedules and oldest-first instalment collection
+- Double-entry general ledger with immutable journal entries, trial balance, daily collection, loan aging and member statements
+- Daily closing-balance interest calculation with configurable TDS
 - Bikram Sambat (BS) dates and Nepali fiscal year (Shrawan start)
-- NPR formatting in lakh/crore, with optional Nepali numerals
+- NPR formatting in lakh/crore, with Nepali numerals supported in both display and inputs
 - Nepali and English interface
 - Role-based access: admin, accountant, collector, member
 
@@ -40,6 +40,10 @@ cooperatives (SACCOS) in Nepal.
 ```bash
 npm install
 cp apps/api/.env.example apps/api/.env
+# edit apps/api/.env with your PostgreSQL DATABASE_URL and a 32+ character JWT_SECRET
+npm run db:generate -w apps/api
+npm run db:setup -w apps/api
+npm run db:seed -w apps/api
 ```
 
 Run the API and the web app in two terminals:
@@ -48,6 +52,8 @@ Run the API and the web app in two terminals:
 npm run dev:api   # http://localhost:4000
 npm run dev:web   # http://localhost:5173
 ```
+
+To populate a demo database with realistic cooperative data and serve the built frontend and API together on port 4000, see [DEMO-GUIDE.md](DEMO-GUIDE.md) (`npm run build && npm run demo:setup && npm run demo:start`).
 
 ## Scripts
 
@@ -81,9 +87,9 @@ Savings, Loans and Reports. The interface is available in English and Nepali; th
 choice is remembered in the browser. Translations live in `apps/web/src/i18n/`, and
 the Nepali file must contain every key the English file has (the compiler checks this).
 
-## Status
+## Contributing and security
 
-Under active development.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development conventions and database test instructions, and [SECURITY.md](SECURITY.md) for vulnerability disclosure and production deployment guidelines.
 
 ## License
 
