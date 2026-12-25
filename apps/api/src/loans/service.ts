@@ -6,7 +6,15 @@ import { ACCOUNT_CODES } from "../ledger/accounts";
 import { postJournal } from "../ledger/journal";
 import { daysBetween, dbDateToIso, isoToDbDate, todayDbDate, todayIso } from "../lib/dates";
 import { formatNo } from "../lib/format";
-import { amountSchema, isoDateSchema, pageSchema, ratePercentSchema } from "../lib/inputs";
+import { assertNotFuture } from "../lib/guards";
+import {
+  amountSchema,
+  isoDateSchema,
+  optionalText,
+  pageSchema,
+  ratePercentSchema,
+} from "../lib/inputs";
+import { parseNumberSearch } from "../lib/search";
 import { isoDate, money, percent } from "../lib/serialize";
 import { DateError } from "../utils/bs-date";
 import { buildSchedule, scheduleTotals, type ScheduleItem } from "./schedule";
@@ -26,12 +34,7 @@ export const previewLoanSchema = z.object(loanTermsShape);
 export const createLoanSchema = z.object({
   ...loanTermsShape,
   memberId: z.uuid(),
-  purpose: z
-    .string()
-    .trim()
-    .max(200)
-    .transform((value) => (value === "" ? undefined : value))
-    .optional(),
+  purpose: optionalText(200),
 });
 
 export const repaymentSchema = z.object({
@@ -54,11 +57,7 @@ type LoanTerms = Pick<
 
 function scheduleFor(terms: LoanTerms): { disbursedOn: Date; items: ScheduleItem[] } {
   const disbursedOn = isoToDbDate(terms.disbursedOn ?? todayIso());
-  if (disbursedOn.getTime() > todayDbDate().getTime()) {
-    throw new HttpError(400, "VALIDATION_ERROR", "Some fields are invalid", [
-      { field: "disbursedOn", message: "cannot be in the future" },
-    ]);
-  }
+  assertNotFuture(disbursedOn, "disbursedOn");
   try {
     const items = buildSchedule({
       principal: terms.principal,
@@ -113,7 +112,7 @@ export async function createLoan(input: z.output<typeof createLoanSchema>, userI
 
     const entry = await postJournal(tx, {
       date: disbursedOn,
-      description: `Loan disbursement to ${member.fullName} (M-${String(member.memberNo).padStart(4, "0")})`,
+      description: `Loan disbursement to ${member.fullName} (${formatNo("M", member.memberNo)})`,
       source: "LOAN",
       createdById: userId,
       lines: [
@@ -157,7 +156,7 @@ type InstallmentRow = {
   interestPaid: bigint;
 };
 
-function installmentStatus(
+export function installmentStatus(
   row: InstallmentRow,
   today: Date,
 ): "PAID" | "PARTIAL" | "OVERDUE" | "UPCOMING" {
@@ -168,7 +167,7 @@ function installmentStatus(
   return paid > 0n ? "PARTIAL" : "UPCOMING";
 }
 
-function summarize(installments: InstallmentRow[], today: Date) {
+export function summarizeInstallments(installments: InstallmentRow[], today: Date) {
   let outstanding = 0n;
   let overdue = 0n;
   let overdueCount = 0;
@@ -214,7 +213,7 @@ export async function getLoan(id: string, today: Date = todayDbDate()) {
   });
   if (!loan) throw new HttpError(404, "NOT_FOUND", "Loan not found");
 
-  const summary = summarize(loan.installments, today);
+  const summary = summarizeInstallments(loan.installments, today);
   const scheduled = scheduleTotals(loan.installments);
 
   return {
@@ -272,6 +271,15 @@ export async function listLoans(
   today: Date = todayDbDate(),
 ) {
   const { status, search, memberId, page, pageSize } = query;
+  const parsedNo = search ? parseNumberSearch(search) : null;
+  const numberMatches: Prisma.LoanWhereInput[] = parsedNo
+    ? [
+        ...(!parsedNo.prefix || parsedNo.prefix === "L" ? [{ loanNo: parsedNo.number }] : []),
+        ...(!parsedNo.prefix || parsedNo.prefix === "M"
+          ? [{ member: { memberNo: parsedNo.number } }]
+          : []),
+      ]
+    : [];
   const where: Prisma.LoanWhereInput = {
     ...(status && { status }),
     ...(memberId && { memberId }),
@@ -279,9 +287,7 @@ export async function listLoans(
       OR: [
         { member: { fullName: { contains: search, mode: "insensitive" } } },
         { member: { fullNameNe: { contains: search } } },
-        ...(/^\d{1,9}$/.test(search)
-          ? [{ loanNo: Number(search) }, { member: { memberNo: Number(search) } }]
-          : []),
+        ...numberMatches,
       ],
     }),
   };
@@ -314,7 +320,7 @@ export async function listLoans(
     page,
     pageSize,
     items: rows.map((loan) => {
-      const summary = summarize(loan.installments, today);
+      const summary = summarizeInstallments(loan.installments, today);
       return {
         id: loan.id,
         loanNo: loan.loanNo,
@@ -341,11 +347,7 @@ export async function repayLoan(params: {
 }) {
   const { loanId, amount, userId } = params;
   const date = isoToDbDate(params.date ?? todayIso());
-  if (date.getTime() > todayDbDate().getTime()) {
-    throw new HttpError(400, "VALIDATION_ERROR", "Some fields are invalid", [
-      { field: "date", message: "cannot be in the future" },
-    ]);
-  }
+  assertNotFuture(date, "date");
 
   return prisma.$transaction(async (tx) => {
     // Lock the loan so two repayments cannot be applied to the same installment at once.
@@ -364,7 +366,7 @@ export async function repayLoan(params: {
       ]);
     }
 
-    const outstanding = summarize(loan.installments, date).outstandingTotal;
+    const outstanding = summarizeInstallments(loan.installments, date).outstandingTotal;
     if (amount > outstanding) {
       throw new HttpError(
         409,

@@ -30,6 +30,12 @@ export default defineConfig([
       globals: { ...globals.browser },
     },
   },
-  prettier, // must be last: turns off rules that conflict with Prettier
+  {
+    // Command-line helper scripts report progress on stdout.
+    files: ["scripts/**/*.{js,mjs,cjs}"],
+    rules: {
+      "no-console": "off",
+    },
+  },
   prettier, // must be last: turns off rules that conflict with Prettier
 ]);

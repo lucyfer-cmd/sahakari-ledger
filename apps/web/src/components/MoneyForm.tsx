@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { http } from "../api/http";
+import { fromNepaliDigits } from "../lib/nepali-numerals";
 import { BsDateInput, todayIso } from "./BsDateInput";
 import { Alert, Button, Card, Field, inputClass, useErrorText } from "./ui";
 
@@ -28,10 +29,12 @@ export function MoneyForm(props: {
   const [touched, setTouched] = useState(false);
   const [saved, setSaved] = useState(false);
 
+  const normalizedAmount = fromNepaliDigits(amount).trim();
+
   const save = useMutation({
     mutationFn: () =>
       http.post(props.path, {
-        amount: amount.trim(),
+        amount: normalizedAmount,
         date,
         ...(note.trim() && { note: note.trim() }),
       }),
@@ -44,7 +47,7 @@ export function MoneyForm(props: {
     },
   });
 
-  const amountOk = AMOUNT.test(amount.trim()) && Number(amount) > 0;
+  const amountOk = AMOUNT.test(normalizedAmount) && Number(normalizedAmount) > 0;
 
   return (
     <Card title={props.title}>

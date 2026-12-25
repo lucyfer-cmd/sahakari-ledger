@@ -5,8 +5,10 @@ import cors from "cors";
 import express from "express";
 import helmet from "helmet";
 import { authenticate, requireRole } from "./auth/middleware";
+import { MANAGER_ROLES, STAFF_ROLES } from "./auth/roles";
 import { env } from "./config/env";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler";
+import { noStore } from "./middleware/no-store";
 import { createAuthRouter } from "./routes/auth";
 import { healthRouter } from "./routes/health";
 import { ledgerRouter } from "./routes/ledger";
@@ -22,13 +24,14 @@ export function createApp() {
   app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }));
   app.use(express.json());
   app.use(cookieParser());
+  app.use("/api", noStore);
 
   app.use("/api/health", healthRouter);
   app.use("/api/auth", createAuthRouter());
 
   // Everything below needs a signed-in staff member.
-  const staff = [authenticate, requireRole("ADMIN", "ACCOUNTANT", "COLLECTOR")];
-  const managers = [authenticate, requireRole("ADMIN", "ACCOUNTANT")];
+  const staff = [authenticate, requireRole(...STAFF_ROLES)];
+  const managers = [authenticate, requireRole(...MANAGER_ROLES)];
 
   app.use("/api/dashboard", ...staff, dashboardRouter);
   app.use("/api/members", ...staff, membersRouter);

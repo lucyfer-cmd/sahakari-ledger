@@ -18,6 +18,7 @@ import {
   inputClass,
   useErrorText,
 } from "../components/ui";
+import { fromNepaliDigits } from "../lib/nepali-numerals";
 
 const AMOUNT = /^\d{1,13}(\.\d{1,2})?$/;
 const RATE = /^\d{1,3}(\.\d{1,2})?$/;
@@ -60,9 +61,9 @@ export default function LoanNewPage() {
 
   // What is typed right now (used to submit) and a slightly delayed copy (used for the live preview).
   const current = {
-    principal: principal.trim(),
-    interestRate: rate.trim(),
-    termMonths: Number(termMonths),
+    principal: fromNepaliDigits(principal).trim(),
+    interestRate: fromNepaliDigits(rate).trim(),
+    termMonths: Number(fromNepaliDigits(termMonths).trim()),
     method,
     disbursedOn,
   };

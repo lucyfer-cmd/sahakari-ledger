@@ -17,6 +17,7 @@ import {
 } from "../components/ui";
 import { useLocale } from "../lib/format";
 import { parseNpr } from "../lib/money";
+import { fromNepaliDigits } from "../lib/nepali-numerals";
 
 interface Line {
   account: string;
@@ -26,7 +27,11 @@ interface Line {
 const blankLine = (): Line => ({ account: "", debit: "", credit: "" });
 const AMOUNT = /^\d{1,13}(\.\d{1,2})?$/;
 
-const toPaisa = (text: string): bigint => (AMOUNT.test(text.trim()) ? parseNpr(text.trim()) : 0n);
+const normalizeAmount = (text: string): string => fromNepaliDigits(text).trim();
+const toPaisa = (text: string): bigint => {
+  const clean = normalizeAmount(text);
+  return AMOUNT.test(clean) ? parseNpr(clean) : 0n;
+};
 const paisaText = (value: bigint): string =>
   `${value / 100n}.${String(value % 100n).padStart(2, "0")}`;
 
@@ -68,7 +73,9 @@ export default function JournalNewPage() {
         description: description.trim(),
         lines: lines.map((l) => ({
           account: l.account,
-          ...(toPaisa(l.debit) > 0n ? { debit: l.debit.trim() } : { credit: l.credit.trim() }),
+          ...(toPaisa(l.debit) > 0n
+            ? { debit: normalizeAmount(l.debit) }
+            : { credit: normalizeAmount(l.credit) }),
         })),
       }),
     onSuccess: async () => {

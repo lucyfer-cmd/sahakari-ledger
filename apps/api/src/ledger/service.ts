@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { prisma } from "../db/prisma";
-import { HttpError } from "../errors";
 import type { Prisma } from "../generated/prisma/client";
-import { isoToDbDate, todayDbDate } from "../lib/dates";
+import { isoToDbDate } from "../lib/dates";
+import { assertNotFuture } from "../lib/guards";
 import { amountSchema, isoDateSchema, pageSchema } from "../lib/inputs";
 import { isoDate, money } from "../lib/serialize";
 import { postJournal } from "./journal";
@@ -94,11 +94,7 @@ export async function createManualEntry(
   userId: string,
 ) {
   const date = isoToDbDate(input.date);
-  if (date.getTime() > todayDbDate().getTime()) {
-    throw new HttpError(400, "VALIDATION_ERROR", "Some fields are invalid", [
-      { field: "date", message: "cannot be in the future" },
-    ]);
-  }
+  assertNotFuture(date, "date");
 
   return prisma.$transaction(async (tx) => {
     const entry = await postJournal(tx, {

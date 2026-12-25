@@ -88,4 +88,11 @@ describe("apiFetch", () => {
     await apiFetch("/api/thing", { skipUnauthorizedHandler: true }).catch(() => {});
     expect(handler).toHaveBeenCalledTimes(1);
   });
+
+  it("rethrows AbortError without wrapping it in ApiError", async () => {
+    const abortError = new DOMException("The operation was aborted.", "AbortError");
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(abortError));
+
+    await expect(apiFetch("/api/thing")).rejects.toBe(abortError);
+  });
 });

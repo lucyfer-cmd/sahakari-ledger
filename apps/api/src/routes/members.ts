@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { requireRole } from "../auth/middleware";
+import { MANAGER_ROLES } from "../auth/roles";
 import { idSchema } from "../lib/inputs";
 import {
   createMember,
@@ -16,7 +17,7 @@ import { parseOrThrow } from "../validation";
 
 export const membersRouter = Router();
 
-const managers = requireRole("ADMIN", "ACCOUNTANT");
+const managers = requireRole(...MANAGER_ROLES);
 
 membersRouter.get("/", async (req, res) => {
   res.json(await listMembers(parseOrThrow(listMembersSchema, req.query)));

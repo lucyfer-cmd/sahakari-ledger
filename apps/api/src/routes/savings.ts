@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { userIdOf } from "../auth/context";
 import { requireRole } from "../auth/middleware";
+import { MANAGER_ROLES } from "../auth/roles";
 import { idSchema } from "../lib/inputs";
 import {
   depositToAccount,
@@ -19,7 +20,7 @@ import { parseOrThrow } from "../validation";
 
 export const savingsRouter = Router();
 
-const managers = requireRole("ADMIN", "ACCOUNTANT");
+const managers = requireRole(...MANAGER_ROLES);
 
 savingsRouter.get("/accounts", async (req, res) => {
   res.json(await listSavingsAccounts(parseOrThrow(listAccountsSchema, req.query)));

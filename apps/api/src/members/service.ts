@@ -5,6 +5,7 @@ import type { Prisma } from "../generated/prisma/client";
 import { isUniqueViolation } from "../lib/db-errors";
 import { isoToDbDate, todayIso } from "../lib/dates";
 import { isoDateSchema, optionalText, pageSchema } from "../lib/inputs";
+import { parseNumberSearch } from "../lib/search";
 import { isoDate, money } from "../lib/serialize";
 
 const PHONE_PATTERN = /^[0-9+\-\s]{7,20}$/;
@@ -105,6 +106,11 @@ function serializeMember(member: MemberRow) {
 
 export async function listMembers(query: z.output<typeof listMembersSchema>) {
   const { search, status, page, pageSize } = query;
+  const parsedNo = search ? parseNumberSearch(search) : null;
+  const memberNoMatch =
+    parsedNo && (!parsedNo.prefix || parsedNo.prefix === "M")
+      ? [{ memberNo: parsedNo.number }]
+      : [];
 
   const where: Prisma.MemberWhereInput = {
     ...(status && { status }),
@@ -114,7 +120,7 @@ export async function listMembers(query: z.output<typeof listMembersSchema>) {
         { fullNameNe: { contains: search } },
         { phone: { contains: search } },
         { citizenshipNo: { contains: search, mode: "insensitive" } },
-        ...(/^\d{1,9}$/.test(search) ? [{ memberNo: Number(search) }] : []),
+        ...memberNoMatch,
       ],
     }),
   };

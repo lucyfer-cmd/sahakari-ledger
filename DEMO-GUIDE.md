@@ -2,20 +2,12 @@
 
 ## 1. One-time setup
 
-From the project root (`sahakari-ledger`), in PowerShell:
+From the project root (`sahakari-ledger`):
 
-```powershell
-# 1. Remove old copies of the folders this update replaces
-Remove-Item -Recurse -Force apps\api\src, apps\api\prisma\migrations, apps\web\src -ErrorAction SilentlyContinue
-
-# 2. Unpack the update over the project (adjust the path if needed)
-Expand-Archive -Path "$HOME\Downloads\sahakari-complete.zip" -DestinationPath . -Force
-
-# 3. Update the package.json scripts, then install what is new
-node scripts/update-package-json.mjs
-npm install -w apps/web @tanstack/react-query
-npm install -E -w apps/web nepali-date-converter@3.4.2
+```bash
 npm install
+cp apps/api/.env.example apps/api/.env
+npm run build
 ```
 
 Make sure `apps/api/.env` exists and has `DATABASE_URL` and `JWT_SECRET` (see `apps/api/.env.example`).

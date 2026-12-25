@@ -5,9 +5,17 @@ import { HttpError } from "../errors";
 import type { Prisma } from "../generated/prisma/client";
 import { ACCOUNT_CODES } from "../ledger/accounts";
 import { postJournal, type Tx } from "../ledger/journal";
-import { dbDateToIso, isoToDbDate, todayDbDate, todayIso } from "../lib/dates";
+import { dbDateToIso, isoToDbDate, todayIso } from "../lib/dates";
 import { formatNo } from "../lib/format";
-import { amountSchema, isoDateSchema, pageSchema, ratePercentSchema } from "../lib/inputs";
+import { assertNotFuture } from "../lib/guards";
+import {
+  amountSchema,
+  isoDateSchema,
+  optionalText,
+  pageSchema,
+  ratePercentSchema,
+} from "../lib/inputs";
+import { parseNumberSearch } from "../lib/search";
 import { isoDate, money, percent } from "../lib/serialize";
 import { calculateInterest, calculateTds, type BalanceChange } from "./interest";
 
@@ -25,12 +33,7 @@ export const openAccountSchema = z.object({
 export const transactionSchema = z.object({
   amount: amountSchema,
   date: isoDateSchema.optional(),
-  note: z
-    .string()
-    .trim()
-    .max(200)
-    .transform((value) => (value === "" ? undefined : value))
-    .optional(),
+  note: optionalText(200),
 });
 
 export const interestPeriodSchema = z.object({
@@ -57,25 +60,24 @@ async function assertPeriodOpen(tx: Tx, date: Date) {
   }
 }
 
-function assertNotFuture(date: Date, field = "date") {
-  if (date.getTime() > todayDbDate().getTime()) {
-    throw new HttpError(400, "VALIDATION_ERROR", "Some fields are invalid", [
-      { field, message: "cannot be in the future" },
-    ]);
-  }
-}
-
 export async function listSavingsAccounts(query: z.output<typeof listAccountsSchema>) {
   const { search, memberId, page, pageSize } = query;
+  const parsedNo = search ? parseNumberSearch(search) : null;
+  const numberMatches: Prisma.SavingsAccountWhereInput[] = parsedNo
+    ? [
+        ...(!parsedNo.prefix || parsedNo.prefix === "S" ? [{ accountNo: parsedNo.number }] : []),
+        ...(!parsedNo.prefix || parsedNo.prefix === "M"
+          ? [{ member: { memberNo: parsedNo.number } }]
+          : []),
+      ]
+    : [];
   const where: Prisma.SavingsAccountWhereInput = {
     ...(memberId && { memberId }),
     ...(search && {
       OR: [
         { member: { fullName: { contains: search, mode: "insensitive" } } },
         { member: { fullNameNe: { contains: search } } },
-        ...(/^\d{1,9}$/.test(search)
-          ? [{ accountNo: Number(search) }, { member: { memberNo: Number(search) } }]
-          : []),
+        ...numberMatches,
       ],
     }),
   };
